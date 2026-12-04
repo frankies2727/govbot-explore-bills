@@ -19,7 +19,7 @@ import urllib.request
 PAGE = pathlib.Path(__file__).resolve().parents[1] / "site/index.html"
 RAW = "https://raw.githubusercontent.com/chihacknight/govbot/main/docs/theme/"
 GOVBOT = "https://chihacknight.github.io/govbot/"
-HERE = "https://govbot-explore-bills.vercel.app/"
+HERE = "https://frankies2727.github.io/govbot-explore-bills/"
 
 BLOCKS = [
     ("header.html", '<header class="gb-header">', "</header>"),
@@ -45,12 +45,12 @@ def render(template, open_tag, close, indent):
     block = block_re(open_tag, close).search(body).group(0)
     block = (block.replace("{HOME}", GOVBOT).replace("{ROOT}", GOVBOT)
              .replace("{DASH}", GOVBOT + "dashboard/"))
-    # Govbot's links to this page (its old address, or this site) come back here: same tab, no ↗.
-    block = block.replace('href="' + GOVBOT + 'dashboard/legislation.html"', 'href="/"')
+    # Govbot's links to this page (its old address, or this site) come back here ("./", this site sits in a folder of frankies2727.github.io): same tab, no ↗.
+    block = block.replace('href="' + GOVBOT + 'dashboard/legislation.html"', 'href="./"')
     block = re.sub(r'href="' + re.escape(HERE) + r'"((?:\s+role="menuitem")?(?:\s+style="[^"]*")?)\s+target="_blank"\s+rel="noopener"',
-                   r'href="/"\1', block)
-    block = block.replace('href="' + HERE + '"', 'href="/"')
-    block = re.sub(r'(href="/"[^>]*>(?:\s*<[^>]+>)*[^<]*?) ↗<', r'\1<', block)
+                   r'href="./"\1', block)
+    block = block.replace('href="' + HERE + '"', 'href="./"')
+    block = re.sub(r'(href="\./"[^>]*>(?:\s*<[^>]+>)*[^<]*?) ↗<', r'\1<', block)
     return "\n".join((indent + line) if line else line for line in block.split("\n"))
 
 

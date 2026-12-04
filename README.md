@@ -2,7 +2,7 @@
 
 **Explore every bill Govbot tracks across 56 jurisdictions (the 50 states, Congress, DC and the territories) plus the Chicago City Council: pick a state on the map, search and filter its bills, and open any bill for its sponsors, status, a plain-language summary and the official source.** Free, open source and nonpartisan. Built on [Govbot](https://chihacknight.github.io/govbot/), Chi Hack Night's open civic data.
 
-### 👉 [govbot-explore-bills.vercel.app](https://govbot-explore-bills.vercel.app/) 👈
+### 👉 [frankies2727.github.io/govbot-explore-bills](https://frankies2727.github.io/govbot-explore-bills/) 👈
 
 ## ⚡ The short version
 
@@ -26,7 +26,7 @@ Govbot's homepage, search and Download page keep reading Govbot's own files; thi
 
 ## How it's built
 
-- `site/index.html` is the whole page (plain HTML, CSS and JavaScript, no build step). Vercel serves `site/`.
+- `site/index.html` is the whole page (plain HTML, CSS and JavaScript, no build step). GitHub Pages serves `site/` (`.github/workflows/pages.yml`, on every push and after each refresh).
 - The header, menu and footer are Govbot's, copied daily from `chihacknight/govbot` (`docs/theme/header.html` + `footer.html`) by `scripts/sync_shell.py`. Govbot's shared styles and scripts (`govbot.css`, `govbot-shell.js`, `govbot-utils.js`) load from Govbot's site by full address.
 - `.github/workflows/refresh.yml` runs twice a day, after Govbot's builds: it downloads Govbot's bill lists for the five summarized states (`scripts/fetch_bills.py`), reads new summaries (`scripts/build_il_summaries.py`, `scripts/build_bill_summaries.py`) and commits them. A bill's summary never changes, so each run only reads new bills, a capped number at a time.
 

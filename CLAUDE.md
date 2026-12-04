@@ -2,8 +2,9 @@
 
 Govbot Explore Bills: one static page (`site/index.html`) that explores the bills Govbot
 publishes, plus two stdlib-only Python builders for the plain-language summaries it alone
-uses, run twice a day by `.github/workflows/refresh.yml`. Vercel serves `site/` with no
-build step. See README.md for the layout.
+uses, run twice a day by `.github/workflows/refresh.yml`. GitHub Pages serves `site/` with no
+build step (`.github/workflows/pages.yml`, at frankies2727.github.io/govbot-explore-bills/: a folder, so
+links within the site are relative, never `/`). See README.md for the layout.
 
 ## Before calling any change done
 
@@ -36,7 +37,7 @@ you found when you report back:
   `{billKey: [summary, source URL]}`. `billKey` = `state~session~id`, each part
   `encodeURIComponent`-ed (Govbot's `GB.billKey`); the Python `bill_key` must match it.
 - **The header, drawer and footer belong to Govbot.** Don't edit them here; `scripts/sync_shell.py`
-  copies them daily (Govbot's links to this page become `/`). `govbot.css`, `govbot-shell.js`
+  copies them daily (Govbot's links to this page become `./`). `govbot.css`, `govbot-shell.js`
   and `govbot-utils.js` load from Govbot's site by full address; keep using its tokens.
 - **Builders:** Python standard library only (plus `pdftotext`). Pure `extract_*` functions are
   tested offline against real documents in `scripts/__snapshots__/`; only the default fetchers

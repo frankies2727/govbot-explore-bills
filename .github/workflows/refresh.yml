@@ -5,7 +5,7 @@ name: Refresh bill summaries
 # the official summary documents Michigan, Tennessee, Idaho and Louisiana publish
 # (site/summaries/<state>.json). The bill list comes from Govbot's published per-state files.
 # Each run summarizes a capped number of new bills (a bill's summary never changes, so the
-# files only grow) and commits them; Vercel redeploys on the push. Fail-soft: an unreachable
+# files only grow) and commits them; pages.yml then republishes the site. Fail-soft: an unreachable
 # document is retried next run, and a confirmed "no summary" is stored as "".
 on:
   schedule:

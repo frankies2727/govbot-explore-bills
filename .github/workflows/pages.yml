@@ -1,0 +1,41 @@
+name: Deploy to GitHub Pages
+
+# Publishes site/ at https://frankies2727.github.io/govbot-explore-bills/. There is no build
+# step: the page, its summaries and map outlines are committed as they are served. Runs on a
+# push to main, and after the refresh and header-sync workflows (their commits are pushed with
+# the workflow token, which doesn't start other workflows on its own).
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Refresh bill summaries", "Sync Govbot header and footer"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
