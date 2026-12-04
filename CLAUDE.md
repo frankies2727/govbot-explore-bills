@@ -29,7 +29,7 @@ you found when you report back:
 ## Rules
 
 - **The data is Govbot's.** Bills (`bills/index.json`, `bills/<state>.json`, `bills/chi_aux.json`),
-  `people.json`, flags and the CSV downloads come from `https://chihacknight.github.io/govbot/dashboard/`
+  `people.json`, flags and the CSV downloads come from `https://getgovbot.org/dashboard/`
   (the page's `GOVBOT` constant), built by `chihacknight/govbot`'s deploy every 12 hours. A change
   to their shape is made there first. Hearings come from Govbot Public Hearings' `hearings.json`.
 - **This repo owns** the page, `site/assets/us-states.json` (map outlines), and the summaries:

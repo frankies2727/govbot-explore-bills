@@ -3,7 +3,7 @@
 one file in the shape the summary builders read ({"bills": [...]}).
 
 Govbot (chihacknight/govbot) builds the bill data every 12 hours and publishes one file
-per jurisdiction at chihacknight.github.io/govbot/dashboard/bills/<state>.json. The
+per jurisdiction at getgovbot.org/dashboard/bills/<state>.json. The
 builders only need each bill's state, session and id (they read the bill's own record
 from the govbot-data repos), so a few states' files stand in for Govbot's 75 MB data.json.
 
@@ -17,7 +17,7 @@ import json
 import sys
 import urllib.request
 
-GOVBOT = "https://chihacknight.github.io/govbot/dashboard/bills/"
+GOVBOT = "https://getgovbot.org/dashboard/bills/"
 UA = "govbot-explore-bills/1.0 (+https://github.com/frankies2727/govbot-explore-bills)"
 
 

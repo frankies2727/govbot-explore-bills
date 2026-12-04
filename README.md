@@ -1,6 +1,6 @@
 # 🗺️ Govbot Explore Bills
 
-**Explore every bill Govbot tracks across 56 jurisdictions (the 50 states, Congress, DC and the territories) plus the Chicago City Council: pick a state on the map, search and filter its bills, and open any bill for its sponsors, status, a plain-language summary and the official source.** Free, open source and nonpartisan. Built on [Govbot](https://chihacknight.github.io/govbot/), Chi Hack Night's open civic data.
+**Explore every bill Govbot tracks across 56 jurisdictions (the 50 states, Congress, DC and the territories) plus the Chicago City Council: pick a state on the map, search and filter its bills, and open any bill for its sponsors, status, a plain-language summary and the official source.** Free, open source and nonpartisan. Built on [Govbot](https://getgovbot.org/), Chi Hack Night's open civic data.
 
 ### 👉 [frankies2727.github.io/govbot-explore-bills](https://frankies2727.github.io/govbot-explore-bills/) 👈
 
@@ -16,7 +16,7 @@
 
 | What | From |
 |---|---|
-| Bills, topics, sponsors, flags, the CSV downloads | [Govbot](https://github.com/chihacknight/govbot), which builds them every 12 hours from its legislation datasets and publishes them at `chihacknight.github.io/govbot/dashboard/` |
+| Bills, topics, sponsors, flags, the CSV downloads | [Govbot](https://github.com/chihacknight/govbot), which builds them every 12 hours from its legislation datasets and publishes them at `getgovbot.org/dashboard/` |
 | Each bill's full record (versions, documents, actions) | Govbot's data repos on GitHub (`govbot-data`, `govbot-history`), read when you open a bill |
 | Illinois "What this bill is about" | The official "Synopsis as introduced" in each bill's full text on ilga.gov (`site/il_summaries.json`) |
 | Michigan, Tennessee, Idaho and Louisiana summaries | The summary documents those legislatures publish: fiscal agency analyses, fiscal notes, statements of purpose and digests (`site/summaries/<state>.json`) |
@@ -40,7 +40,7 @@ python3 scripts/test_build_bill_summaries.py
 
 ## History
 
-This page was Govbot's **Explore Legislation** dashboard (`chihacknight.github.io/govbot/dashboard/legislation.html`, earlier `dashboard/index.html`). It moved here in December 2026, history kept, so it deploys in about a minute instead of waiting on Govbot's data pipeline. Its old address forwards here, links included.
+This page was Govbot's **Explore Legislation** dashboard (`getgovbot.org/dashboard/legislation.html`, earlier `dashboard/index.html`). It moved here in December 2026, history kept, so it deploys in about a minute instead of waiting on Govbot's data pipeline. Its old address forwards here, links included.
 
 ## License
 
