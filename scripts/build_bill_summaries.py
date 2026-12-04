@@ -60,6 +60,7 @@ from build_il_summaries import pdftotext
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from data_repos import repo_for  # noqa: E402
+import tls  # noqa: E402
 
 RAW_BASE = "https://raw.githubusercontent.com"
 
@@ -263,7 +264,7 @@ def govbot_meta_url(state, session, bill_id, raw_base=RAW_BASE):
 
 def _get(url, timeout=45):
     req = urllib.request.Request(url, headers={"User-Agent": _UA, "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - public legislature docs
+    with tls.urlopen(req, timeout) as r:  # some legislature sites send an incomplete chain
         return r.read()
 
 

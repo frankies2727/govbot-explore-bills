@@ -1,0 +1,54 @@
+name: Refresh bill summaries
+
+# Reads the plain-language summaries this page shows under "What is this bill about":
+# Illinois' "Synopsis as introduced" from each bill's full text (site/il_summaries.json) and
+# the official summary documents Michigan, Tennessee, Idaho and Louisiana publish
+# (site/summaries/<state>.json). The bill list comes from Govbot's published per-state files.
+# Each run summarizes a capped number of new bills (a bill's summary never changes, so the
+# files only grow) and commits them; Vercel redeploys on the push. Fail-soft: an unreachable
+# document is retried next run, and a confirmed "no summary" is stored as "".
+on:
+  schedule:
+    # Twice a day, after Govbot's scheduled builds (08:00 and 20:00 UTC, about 40 minutes)
+    # have published that day's bills.
+    - cron: "23 9,21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install pdftotext
+        run: sudo apt-get install -y --no-install-recommends poppler-utils || echo "::warning::no pdftotext; PDF summaries retry next run"
+      - name: Govbot's bills for the summarized states
+        run: python3 scripts/fetch_bills.py --states il,mi,tn,id,la --out "$RUNNER_TEMP/bills.json"
+      - name: Illinois synopses
+        run: |
+          python3 scripts/build_il_summaries.py --data "$RUNNER_TEMP/bills.json" \
+            --cache site/il_summaries.json --out site/il_summaries.json --cap 1500 \
+            || echo "::warning::IL synopsis build reported errors; those bills retry next run"
+      - name: Official summaries (MI, TN, ID, LA)
+        run: |
+          python3 scripts/build_bill_summaries.py --data "$RUNNER_TEMP/bills.json" \
+            --out-dir site/summaries --cap 2500 \
+            || echo "::warning::summary build reported errors; those bills retry next run"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/il_summaries.json site/summaries
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -q -m "Refresh bill summaries"
+          git pull -q --rebase origin main && git push -q

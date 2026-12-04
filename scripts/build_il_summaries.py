@@ -51,10 +51,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from data_repos import repo_for  # noqa: E402
+import tls  # noqa: E402
 
 RAW_BASE = "https://raw.githubusercontent.com"
 
-_UA = "govbot-il-summaries (+https://github.com/chihacknight/govbot)"
+# ilga.gov answers 403 to a User-Agent containing "bot" or a URL; this is the project name Govbot's other builders send.
+_UA = "chihacknight-civic-data/1.0"
 
 # The ILGA synopsis label; the useful prose follows it. Some documents repeat it
 # ("SYNOPSIS AS INTRODUCED" then a later "HOUSE AMENDMENT" synopsis) — we take the
@@ -77,7 +79,8 @@ _SYN_END_RE = re.compile(
 # rule in the govbot-social bill_text.py extractor.)
 _IL_CITATION_RUN_RE = re.compile(
     r"^(?=\s*(?:New\s+Act|\d*\s*ILCS))"
-    r"(?:\s*(?:New\s+Act|\d*\s*ILCS\s+[\d./A-Za-z-]+|new|rep\.|amend(?:s|ed|ment)?|"
+    # ("Amends" is never in the run: it opens the prose, "Amends the … Act.")
+    r"(?:\s*(?:New\s+Act|\d*\s*ILCS\s+[\d./A-Za-z-]+|new|rep\.|"
     r"from\s+Ch\.\s*[\d.,\s-]*(?:par\.\s*[\d.,\s-]*)?))+\s*",
     re.IGNORECASE)
 
@@ -163,7 +166,7 @@ def _default_get_json(url, timeout=25):
 
 def _default_get_bytes(url, timeout=45):
     req = urllib.request.Request(url, headers={"User-Agent": _UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - ILGA PDF
+    with tls.urlopen(req, timeout) as r:  # ilga.gov sends an incomplete certificate chain
         return r.read()
 
 

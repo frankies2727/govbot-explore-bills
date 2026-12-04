@@ -1,0 +1,25 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Summary builders (offline fixtures)
+        run: |
+          python3 scripts/test_build_il_summaries.py
+          python3 scripts/test_build_bill_summaries.py
+      - name: Data files parse
+        run: python3 -c 'import json,glob; [json.load(open(f)) for f in ["site/il_summaries.json","site/assets/us-states.json",*glob.glob("site/summaries/*.json")]]'

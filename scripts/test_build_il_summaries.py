@@ -31,6 +31,12 @@ def run():
     assert syn2 == "Repeals the Digital Asset Tax Act. Effective immediately.", \
         f"ILCS-run synopsis wrong: {syn2!r}"
 
+    # a citation run followed by "Amends ..." keeps the verb (HB1234, 104th GA)
+    syn_am = m.extract_synopsis("SYNOPSIS AS INTRODUCED:\n    20 ILCS 4070/15\n    20 ILCS 4070/20\n\n"
+                                "         Amends the Commission on Discrimination and Hate Crimes Act. Provides\n"
+                                "    that the Commission shall research ratemaking.\n\n    LRB104 1 x")
+    assert syn_am.startswith("Amends the Commission on Discrimination"), syn_am
+
     # --- edge cases -------------------------------------------------------
     assert m.extract_synopsis("") == "", "empty in -> empty out"
     assert m.extract_synopsis("A bill with no synopsis header at all.") == "", "no header -> none"
