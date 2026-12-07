@@ -3,7 +3,7 @@
 Govbot Explore Bills: one static page (`site/index.html`) that explores the bills Govbot
 publishes, plus two stdlib-only Python builders for the plain-language summaries it alone
 uses, run twice a day by `.github/workflows/refresh.yml`. GitHub Pages serves `site/` with no
-build step (`.github/workflows/pages.yml`, at frankies2727.github.io/govbot-explore-bills/: a folder, so
+build step (`.github/workflows/pages.yml`, at explorebills.getgovbot.org, set as the repo's Pages custom domain; old github.io links forward there; keep
 links within the site are relative, never `/`). See README.md for the layout.
 
 ## Before calling any change done

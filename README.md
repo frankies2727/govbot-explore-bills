@@ -2,7 +2,7 @@
 
 **Explore every bill Govbot tracks across 56 jurisdictions (the 50 states, Congress, DC and the territories) plus the Chicago City Council: pick a state on the map, search and filter its bills, and open any bill for its sponsors, status, a plain-language summary and the official source.** Free, open source and nonpartisan. Built on [Govbot](https://getgovbot.org/), Chi Hack Night's open civic data.
 
-### 👉 [frankies2727.github.io/govbot-explore-bills](https://frankies2727.github.io/govbot-explore-bills/) 👈
+### 👉 [explorebills.getgovbot.org](https://explorebills.getgovbot.org/) 👈
 
 ## ⚡ The short version
 
