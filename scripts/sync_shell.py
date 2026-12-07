@@ -19,7 +19,7 @@ import urllib.request
 PAGE = pathlib.Path(__file__).resolve().parents[1] / "site/index.html"
 RAW = "https://raw.githubusercontent.com/chihacknight/govbot/main/docs/theme/"
 GOVBOT = "https://getgovbot.org/"
-HERE = "https://frankies2727.github.io/govbot-explore-bills/"
+HERE = "https://explorebills.getgovbot.org/"
 
 BLOCKS = [
     ("header.html", '<header class="gb-header">', "</header>"),
@@ -58,7 +58,7 @@ def render(template, open_tag, close, indent):
     block = block_re(open_tag, close).search(body).group(0)
     block = (block.replace("{HOME}", GOVBOT).replace("{ROOT}", GOVBOT)
              .replace("{DASH}", GOVBOT + "dashboard/"))
-    # Govbot's links to this page (its old address, or this site) come back here ("./", this site sits in a folder of frankies2727.github.io): same tab, no ↗.
+    # Govbot's links to this page (its old address, or this site) come back here ("./"): same tab, no ↗.
     block = block.replace('href="' + GOVBOT + 'dashboard/legislation.html"', 'href="./"')
     block = re.sub(r'href="' + re.escape(HERE) + r'"((?:\s+role="menuitem")?(?:\s+style="[^"]*")?)\s+target="_blank"\s+rel="noopener"',
                    r'href="./"\1', block)

@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Publishes site/ at https://frankies2727.github.io/govbot-explore-bills/. There is no build
+# Publishes site/ at https://explorebills.getgovbot.org/. There is no build
 # step: the page, its summaries and map outlines are committed as they are served. Runs on a
 # push to main, and after the refresh and header-sync workflows (their commits are pushed with
 # the workflow token, which doesn't start other workflows on its own).
