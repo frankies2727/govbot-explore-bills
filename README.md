@@ -20,7 +20,7 @@
 | Each bill's full record (versions, documents, actions) | Govbot's data repos on GitHub (`govbot-data`, `govbot-history`), read when you open a bill |
 | Illinois "What this bill is about" | The official "Synopsis as introduced" in each bill's full text on ilga.gov (`site/il_summaries.json`) |
 | Michigan, Tennessee, Idaho and Louisiana summaries | The summary documents those legislatures publish: fiscal agency analyses, fiscal notes, statements of purpose and digests (`site/summaries/<state>.json`) |
-| Upcoming hearings on a bill | [Govbot Public Hearings](https://govbot-public-hearings.vercel.app/) |
+| Upcoming hearings on a bill | [Govbot Public Hearings](https://publichearings.getgovbot.org/) |
 
 Govbot's homepage, search and Download page keep reading Govbot's own files; this site owns only the page and the summaries it alone uses.
 
