@@ -480,8 +480,8 @@
   .m-plain::-webkit-scrollbar { width: 9px; }
   .m-plain::-webkit-scrollbar-track { background: color-mix(in srgb, var(--series-1) 12%, transparent); border-radius: 999px; }
   .m-plain::-webkit-scrollbar-thumb { background: var(--series-1); border-radius: 999px; }
-  /* Phones hide scrollbars until you scroll, so a summary that scrolls also gets a blue edge. */
-  .m-plain.is-scroll { border-left: 3px solid var(--series-1); padding-left: 10px; }
+  /* Phones hide scrollbars until you scroll, so a summary that scrolls is also outlined in blue, on all four sides. */
+  .m-plain.is-scroll { border: 2px solid var(--series-1); border-radius: 10px; padding: 8px 8px 8px 10px; }
   @media (max-width: 620px) { .m-plain { max-height: 200px; } }
   .m-plain.is-lines { white-space: pre-line; }   /* official summaries keep their bullet lines */
   .m-plain-src { margin-top: 8px; }
@@ -671,7 +671,7 @@
   .ee-d-countrow span:last-child { font-size: 13.5px; color: var(--gb-text); }
   .ee-d-recent { margin-top: 14px; border-top: 1px solid var(--gb-border); padding-top: 12px; flex: 1; min-height: 0; overflow: auto; }
   .ee-d-recent-lbl { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--gb-text-2); margin-bottom: 6px; }
-  .ee-mrow { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 8px; margin: 0 -8px; border: none; border-left: 2px solid var(--gb-blue-hi); background: none; border-radius: 8px; cursor: pointer; font: inherit; color: var(--gb-text); }
+  .ee-mrow { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 8px 10px; margin: 0 0 8px; border: 2px solid var(--gb-blue-hi); background: none; border-radius: 8px; cursor: pointer; font: inherit; color: var(--gb-text); }
   .ee-mrow:hover { background: var(--gb-elevated); }
   .ee-mrow-top { display: flex; align-items: baseline; gap: 8px; }
   .ee-mrow-tag { font-size: 11.5px; font-weight: 600; color: var(--gb-gold); font-variant-numeric: tabular-nums; }

@@ -10,7 +10,8 @@
 }
 a.sr-card:hover { border-color: var(--gb-link); background: var(--gb-hover); }
 .sr-card:focus-visible, .sr-card.is-active { outline: 3px solid var(--gb-link); outline-offset: 2px; }
-.sr-card.is-id { border-left: 4px solid var(--gb-primary); }
+/* A bill-number match: the whole card outlined in the brand colour (the 1px border becomes 2px, so 1px less padding). */
+.sr-card.is-id { border: 2px solid var(--gb-primary); padding: 11px 13px; }
 .sr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
 .sr-flag { width: 21px; height: 14px; object-fit: cover; border-radius: 2px; flex: none; box-shadow: 0 0 0 1px var(--gb-border); }
 .sr-place { font-weight: 600; }
