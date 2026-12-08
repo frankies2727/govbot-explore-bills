@@ -191,6 +191,33 @@
   .share-btn { margin-left: 6px; }
 
   /* ---------- "Download the data" (hero link to download/#data + catalog buttons) ---------- */
+  /* ---------- hero search (the results popup's styles are in assets/search.css) ---------- */
+  .hs { position: relative; margin: 18px 0 0; max-width: 760px; }
+  .hs-label { display: block; font-weight: 650; font-size: 15px; margin: 0 0 6px; }
+  .hs-row { position: relative; display: flex; gap: 8px; }
+  .hs-box { position: relative; flex: 1; min-width: 0; }
+  .hs-ico { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; margin-top: -9px; color: var(--gb-text); pointer-events: none; }
+  .hs-box input {
+    width: 100%; height: 48px; padding: 0 44px 0 42px;
+    border: 2px solid var(--gb-border-strong); border-radius: 12px;
+    background: var(--gb-surface); color: var(--gb-text); font: inherit; font-size: 16px;
+  }
+  .hs-box input:focus { outline: 3px solid var(--gb-link); outline-offset: 2px; border-color: var(--gb-link); }
+  .hs-kbd {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    min-width: 22px; padding: 1px 6px; border: 1px solid var(--gb-border-strong); border-radius: 6px;
+    font: 600 13px/18px var(--gb-font-sans); text-align: center; color: var(--gb-text); pointer-events: none;
+  }
+  .hs-box input:focus ~ .hs-kbd, .hs-box input:not(:placeholder-shown) ~ .hs-kbd { display: none; }
+  @media (hover: none) { .hs-kbd { display: none; } }
+  .hs-go {
+    height: 48px; min-width: 44px; padding: 0 20px; border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--gb-primary); color: var(--gb-on-primary); font: 650 15px var(--gb-font-sans);
+  }
+  .hs-go:hover { background: var(--gb-primary-hi); }
+  .hs-go:focus-visible { outline: 3px solid var(--gb-link); outline-offset: 2px; }
+  header.top .hs-tip { margin: 6px 0 0; font-size: 13px; }
+  @media (max-width: 520px) { .hs-go { padding: 0 14px; } }
   .dl-btn { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px;
     border: 2px solid var(--gb-text); background: transparent; color: var(--gb-text) !important; font: inherit;
     font-size: 14px; font-weight: 650; line-height: 1.2; cursor: pointer; text-decoration: none; }
@@ -814,6 +841,21 @@
     <p>Bills across states and territories, filterable by jurisdiction, session, chamber, and topic tags.
        <a class="docs-link" href="https://getgovbot.org/about/" target="_blank" rel="noopener">About Govbot ↗</a> ·
        <a class="docs-link" href="https://github.com/frankies2727/govbot-explore-bills" target="_blank" rel="noopener">This page on GitHub ↗</a></p>
+    <!-- Search every bill: results as you type (assets/search.js, loaded on first use);
+         Enter, or no JavaScript, opens the full results page. -->
+    <form class="hs" id="hs" action="search.html" method="get" role="search">
+      <label class="hs-label" for="hs-q">Search every bill</label>
+      <div class="hs-row">
+        <div class="hs-box">
+          <svg class="hs-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="hs-q" name="q" type="search" placeholder="HB 1234, housing, a sponsor or a topic" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="hs-list" aria-autocomplete="list" aria-describedby="hs-tip">
+          <kbd class="hs-kbd" aria-hidden="true" title="Press / to search">/</kbd>
+        </div>
+        <button class="hs-go" type="submit">Search</button>
+        <div class="hs-pop" hidden></div>
+      </div>
+      <p class="hs-tip" id="hs-tip">Bill numbers, words in titles, sponsors and topics, across the 50 states, Congress, DC, the territories and Chicago. Name a state to search only it: “IL HB 1234”.</p>
+    </form>
   </header>
 
   <div class="gb-loading" id="loading">
@@ -1224,9 +1266,9 @@ const GOVBOT = "https://getgovbot.org/dashboard/";
     }
     const deep = (location.hash.match(/[#&]q=([^&]+)/) || location.search.match(/[?&]q=([^&]+)/));
     if (!deep) return false;
-    // A search across every state now lives on the site-wide search page (this page only
-    // loads one state's bills at a time), so an old #q= link without a state goes there.
-    location.replace("https://getgovbot.org/dashboard/search.html#q=" + deep[1]);
+    // A search across every state lives on this site's search page (this page only loads
+    // one state's bills at a time), so an old #q= link without a state goes there.
+    location.replace("search.html?q=" + deep[1]);
     return false;
   }
   window.addEventListener("hashchange", () => { if (applyDeepLink()) render(); });
@@ -2795,28 +2837,33 @@ const GOVBOT = "https://getgovbot.org/dashboard/";
 </button>
 
 <script src="https://getgovbot.org/dashboard/assets/govbot-shell.js"></script>
+<script src="assets/site-theme.js"></script>
 <script>
-  // This site's own light/dark switch: dark by default, the choice remembered on this
-  // device (kept in memory too, so it still works where storage is blocked). It runs
-  // after govbot-shell.js, which would otherwise set Govbot's own (light) theme.
+  // The hero search loads its scripts (assets/search*.js) and styles on first use, so the
+  // page's first load fetches nothing for search. "/" jumps to the box.
   (function () {
-    var KEY = "site-theme", root = document.documentElement, btn = document.querySelector("[data-site-theme]");
-    var cur = "dark";
-    try { if (localStorage.getItem(KEY) === "light") cur = "light"; localStorage.removeItem("govbot-theme"); } catch (e) {}
-    function apply() {
-      root.setAttribute("data-theme", cur);
-      if (!btn) return;
-      var dark = cur === "dark";
-      btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-      btn.title = dark ? "Light theme" : "Dark theme";
-      btn.querySelector('[data-icon="sun"]').style.display = dark ? "" : "none";
-      btn.querySelector('[data-icon="moon"]').style.display = dark ? "none" : "";
+    var input = document.getElementById("hs-q"), loaded = false;
+    function load() {
+      if (loaded) return;
+      loaded = true;
+      var css = document.createElement("link");
+      css.rel = "stylesheet"; css.href = "assets/search.css";
+      document.head.appendChild(css);
+      ["assets/search-core.js", "assets/search.js"].forEach(function (src) {
+        var js = document.createElement("script");
+        js.src = src; js.async = false;
+        document.body.appendChild(js);
+      });
     }
-    apply();
-    if (btn) btn.addEventListener("click", function () {
-      cur = cur === "dark" ? "light" : "dark";
-      try { localStorage.setItem(KEY, cur); } catch (e) {}
-      apply();
+    input.addEventListener("focus", load);
+    input.addEventListener("pointerdown", load);
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.querySelector('[role="dialog"]:not([hidden])')) return;
+      e.preventDefault();
+      input.focus();
     });
   })();
 </script>

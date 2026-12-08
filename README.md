@@ -6,6 +6,7 @@
 
 ## ⚡ The short version
 
+- 🔎 **Search everything.** One box for every bill in every place: bill numbers ("HB 1234"), words, sponsors and topics, forgiving of typos. Results show as you type; press Enter for the full results page ([search.html](https://explorebills.getgovbot.org/search.html)).
 - 🗺️ **Pick a place.** A map of the states shaded by how many bills each has (or a list view), plus Congress, DC, the territories and Chicago.
 - 🔎 **Search and filter.** Every state's bills by words, sponsor, topic, session, chamber and date.
 - 📄 **Every bill explained.** Sponsors with party and seat, a status timeline, topics, a plain-language summary where the legislature publishes one, and a link to the official source.
@@ -26,7 +27,7 @@ Govbot's homepage, search and Download page keep reading Govbot's own files; thi
 
 ## How it's built
 
-- `site/index.html` is the whole page (plain HTML, CSS and JavaScript, no build step). GitHub Pages serves `site/` (`.github/workflows/pages.yml`, on every push and after each refresh).
+- `site/index.html` is the main page and `site/search.html` the search results page (plain HTML, CSS and JavaScript, no build step). The search runs in a Web Worker (`site/assets/search-worker.js`, matching in `search-core.js`) over Govbot's per-place search files, loaded only when you search. GitHub Pages serves `site/` (`.github/workflows/pages.yml`, on every push and after each refresh).
 - The header, menu and footer are Govbot's, copied daily from `chihacknight/govbot` (`docs/theme/header.html` + `footer.html`) by `scripts/sync_shell.py`. Govbot's shared styles and scripts (`govbot.css`, `govbot-shell.js`, `govbot-utils.js`) load from Govbot's site by full address.
 - `.github/workflows/refresh.yml` runs twice a day, after Govbot's builds: it downloads Govbot's bill lists for the five summarized states (`scripts/fetch_bills.py`), reads new summaries (`scripts/build_il_summaries.py`, `scripts/build_bill_summaries.py`) and commits them. A bill's summary never changes, so each run only reads new bills, a capped number at a time.
 
@@ -36,6 +37,7 @@ Govbot's homepage, search and Download page keep reading Govbot's own files; thi
 python3 -m http.server -d site 8000          # then open http://localhost:8000
 python3 scripts/test_build_il_summaries.py    # offline tests
 python3 scripts/test_build_bill_summaries.py
+node --test scripts/*.test.js                 # the search matcher and worker
 ```
 
 ## History
