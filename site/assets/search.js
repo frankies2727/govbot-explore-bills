@@ -79,6 +79,12 @@
   }
   function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; }
 
+  // "2026-11-02" -> "Nov 2, 2026" (a date-only string, read as a calendar day, not UTC midnight).
+  function niceDate(d) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+    return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : d;
+  }
+
   // One result. opts: {href, tag ("a" | "div"), compact}
   function card(row, tokens, opts) {
     opts = opts || {};
@@ -94,6 +100,7 @@
     if (row.idMatch) head.appendChild(el("span", "sr-badge", "Bill number match"));
     c.appendChild(head);
     c.appendChild(highlight(el("span", "sr-title"), row.title || "(no title)", tokens));
+    if (row.date) c.appendChild(el("span", "sr-date", "Latest action " + niceDate(row.date)));
     if (row.sponsors && !opts.compact) {
       var sp = el("span", "sr-spons");
       sp.appendChild(el("span", "sr-lbl", "Sponsors: "));

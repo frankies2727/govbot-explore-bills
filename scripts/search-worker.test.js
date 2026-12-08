@@ -17,6 +17,12 @@ const FILES = {
     ["il", "104th", "SB5", "Insurance coverage", "Lee", [0, 1]],
     ["il", "104th", "HB7", "Housing trust fund", "Lee", [1]],
   ] },
+  // This site's own Texas file (built on publish) carries dates; Illinois has none, so it falls back.
+  "site:search/tx.json": { tags: TAGS, bills: [
+    ["tx", "89", "HB 12", "Relating to water", "Bell, Cecil", [], "2026-11-02"],
+    ["tx", "89", "HB 13", "Relating to housing authorities", "Bell", [1], "2026-10-01"],
+    ["tx", "89", "SB 9", "Relating to property tax", "Hall", [], ""],
+  ] },
   "bills/search/tx.json": { tags: TAGS, bills: [
     ["tx", "89", "HB 12", "Relating to water", "Bell, Cecil", []],
     ["tx", "89", "HB 13", "Relating to housing authorities", "Bell", [1]],
@@ -29,10 +35,13 @@ function startWorker() {
   const ctx = { console, setTimeout, Promise, Map, Int32Array, Float32Array, Uint8Array, JSON, Math, String, Object, Array, RegExp, Error, Infinity,
     postMessage: (m) => out.push(m),
     fetch: (url) => {
-      const f = FILES[url.replace("https://x/", "")];
+      // Govbot's files at https://x/, this site's own (built on publish) at https://site/.
+      const f = url.startsWith("https://site/") ? FILES["site:" + url.slice(13)] : FILES[url.replace("https://x/", "")];
       return Promise.resolve({ ok: !!f, status: f ? 200 : 404, json: () => Promise.resolve(JSON.parse(JSON.stringify(f))) });
     } };
   ctx.self = ctx;
+  ctx.URL = URL;
+  ctx.location = { href: "https://site/assets/search-worker.js" };
   ctx.importScripts = (f) => vm.runInContext(fs.readFileSync(path.join(ASSETS, f), "utf8"), ctx);
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ASSETS, "search-worker.js"), "utf8"), ctx);
@@ -114,4 +123,12 @@ test("a budget (phones, the hero) pauses a search across every place, never a sc
   w = startWorker();
   r = await w.search("Texas relating", { budget: 1 });
   assert.deepStrictEqual(r.groups.map((g) => g.code), ["tx"]);
+});
+
+test("this site's own file (with dates) is read first; Govbot's when it's missing", async () => {
+  const w = startWorker();
+  const r = await w.search("relating water");
+  assert.strictEqual(byCode(r, "tx").rows[0].date, "2026-11-02");
+  const il = await w.search("rent stabilization");
+  assert.strictEqual(byCode(il, "il").rows[0].date, "");
 });

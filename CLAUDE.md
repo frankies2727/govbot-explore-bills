@@ -79,8 +79,11 @@ you found when you report back:
   no state goes to `search.html?q=`, and `#download` to Govbot's Download page.
 - **Search** (Dec 2026): the hero box on `index.html` (results as you type; Enter opens
   `search.html?q=…&in=<codes>&topic=<name>`, the results page, `noindex`). The search runs in a Web
-  Worker (`assets/search-worker.js`) over Govbot's lean `bills/search/<code>.json` files (~10 MB
-  gzipped for all 53 places, Dec 2026), so typing never waits on it. Nothing loads until the box is
+  Worker (`assets/search-worker.js`) over this site's own `search/<code>.json` files (~10 MB gzipped
+  for all 53 places, Dec 2026), so typing never waits on it. `scripts/build_search_files.py` builds
+  them in `pages.yml` at every publish from Govbot's full `bills/<code>.json` (Govbot's lean
+  `bills/search/` columns plus the latest action date; gitignored, fail-soft); a place whose file is
+  missing falls back to Govbot's `bills/search/<code>.json`, whose cards just show no date. Nothing loads until the box is
   used (the hero's scripts and `assets/search.css` load on first focus). A query that names a place
   ("IL HB 1234", "texas water") or a picked place reads only those files; otherwise files load 3 at a
   time, biggest and smallest in turn, and each place's results show as it lands ("Searching… 12 of 53
@@ -92,7 +95,7 @@ you found when you report back:
   zeros (a bill-number-only query lists numbers starting with it, exact first), topic words rank below
   the same word in a title. Places appear in arrival order (nothing moves while streaming), re-sorted
   only when the query changes. Cards link `./#bill=<key>` (`GB.billKey`). Recent searches stay on the
-  device (`explore-recent-searches`, 5). The search rows carry no dates, so cards show none.
+  device (`explore-recent-searches`, 5). Cards show "Latest action <date>" (`niceDate`).
 - **Theme:** both pages set `data-theme` before paint (dark unless `site-theme` = light) and load
   `assets/site-theme.js` after `govbot-shell.js`.
 - **Downloads:** the catalog's rainbow pill (`#dl-cat`) downloads Govbot's pre-built

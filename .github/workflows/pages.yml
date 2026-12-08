@@ -1,7 +1,7 @@
 name: Deploy to GitHub Pages
 
-# Publishes site/ at https://explorebills.getgovbot.org/. There is no build
-# step: the page, its summaries and map outlines are committed as they are served. Runs on a
+# Publishes site/ at https://explorebills.getgovbot.org/. The page, its summaries and map
+# outlines are committed as they are served; the one build step writes the search files. Runs on a
 # push to main, and after the refresh and header-sync workflows (their commits are pushed with
 # the workflow token, which doesn't start other workflows on its own).
 on:
@@ -25,7 +25,7 @@ jobs:
   deploy:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -33,6 +33,10 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
+      # Search files with each bill's latest action date, built from Govbot's per-place bill
+      # files (a build artifact, gitignored; fail-soft: the page falls back to Govbot's).
+      - name: Build search files
+        run: python3 scripts/build_search_files.py --out site/search
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

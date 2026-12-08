@@ -29,6 +29,7 @@ a.sr-card:hover { border-color: var(--gb-link); background: var(--gb-hover); }
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
 .sr-card.is-compact .sr-title { -webkit-line-clamp: 2; line-clamp: 2; font-size: 14px; }
+.sr-date { display: block; font-size: 14px; margin-top: 4px; color: var(--gb-text); }
 .sr-spons { font-size: 13px; overflow-wrap: anywhere; }
 .sr-lbl { font-weight: 600; }
 .sr-tags { display: flex; flex-wrap: wrap; gap: 6px; }

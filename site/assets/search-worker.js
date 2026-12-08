@@ -79,10 +79,17 @@ function pump() {
   }
 }
 
+function getJSON(url) {
+  return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+}
+
 function load(code) {
   pending[code] = true; active++;
-  fetch(base + "bills/search/" + encodeURIComponent(code) + ".json")
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  // This site's own search file (with dates, built when the site publishes,
+  // scripts/build_search_files.py); Govbot's (no dates) if it isn't there.
+  var file = encodeURIComponent(code) + ".json";
+  getJSON(new URL("../search/" + file, self.location.href).href)
+    .catch(function () { return getJSON(base + "bills/search/" + file); })
     .then(function (d) { return index(code, d); })
     .then(function (sh) { shards[code] = sh; }, function () { failed[code] = true; })
     .then(function () {
@@ -268,7 +275,7 @@ function searchIds(sh, topicIds) {
 function rowOut(sh, r, s) {
   var row = sh.rows[r];
   return { state: row[0], session: row[1], id: row[2], title: row[3], sponsors: row[4] || "",
-    tags: (row[5] || []).map(function (t) { return sh.tags[t]; }).filter(Boolean),
+    tags: (row[5] || []).map(function (t) { return sh.tags[t]; }).filter(Boolean), date: row[6] || "",
     idMatch: !!cur.ids[sh.idc[r]], score: s };
 }
 

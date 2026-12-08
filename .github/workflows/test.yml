@@ -21,6 +21,7 @@ jobs:
         run: |
           python3 scripts/test_build_il_summaries.py
           python3 scripts/test_build_bill_summaries.py
+          python3 scripts/test_build_search_files.py
       - name: Search (matcher and worker)
         run: node --test scripts/search-core.test.js scripts/search-worker.test.js
       - name: Data files parse
