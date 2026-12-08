@@ -6,14 +6,14 @@
    at a time, biggest and smallest in turn (so the first results land fast while the busiest
    places still come early), and each place's results are sent as soon as its file is indexed.
    Loading stops while the box is empty, on "pause" (the Stop button), and once the visit has
-   downloaded its budget (the hero box's quick look: about 2.5 MB compressed; any search on a
-   Save-Data or 2G connection: about 2 MB) until "resume" (Search the rest). Files are kept for the visit; the browser's
+   downloaded its budget (a search across every place from the hero box or on a phone: about
+   2.5 MB compressed; any search on a Save-Data or 2G connection: about 2 MB) until "resume" (Search the rest). Files are kept for the visit; the browser's
    cache keeps them for Govbot's 10 minutes.
 
    Messages in:  config {base, saveData} · search {id, q, places, topics, auto, budget} ·
                  more {id, code, offset, limit} · pause · resume
    Messages out: meta {places, tags} · results {id, groups, progress, parsed, suggestion} ·
-                 group {id, group, progress, suggestion} · progress {id, progress} ·
+                 group {id, group, progress, suggestion} · progress {id, progress, suggestion} ·
                  more {id, code, offset, rows} */
 "use strict";
 importScripts("search-core.js");
@@ -177,7 +177,8 @@ function search(m) {
   paused = false;   // a new search loads again (Stop holds only for the search it stopped)
   cur = { id: m.id, q: m.q, p: p, want: want.slice().sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); }),
     topics: m.topics || [], ids: {}, res: {},
-    budget: unlimited ? Infinity : Math.min(m.budget || Infinity, saveData ? SAVE_DATA_BUDGET : Infinity) };
+    // A caller's budget (hero, phones) applies only to a search across every place.
+    budget: unlimited ? Infinity : Math.min(want === order && m.budget || Infinity, saveData ? SAVE_DATA_BUDGET : Infinity) };
   p.ids.forEach(function (x) { cur.ids[x] = true; });
   var groups = [];
   cur.want.forEach(function (code) {
@@ -291,14 +292,14 @@ function progress() {
   return { done: done, total: cur.want.length, failed: bad, paused: paused && done < cur.want.length,
     only: cur.want.length <= 3 ? cur.want : null };
 }
-function progressOnly() { if (cur) self.postMessage({ t: "progress", id: cur.id, progress: progress() }); }
+function progressOnly() { if (cur) self.postMessage({ t: "progress", id: cur.id, progress: progress(), suggestion: suggestion() }); }
 
-// "Did you mean": once every file is read and nothing matched, the closest known word
+// "Did you mean": once every file is read (or loading paused) and nothing matched, the closest known word
 // (two edits at most, the most common one) for each query word that matched no word at all.
 function suggestion() {
   if (!cur || !cur.p.tokens.length) return null;
   var pr = progress();
-  if (pr.done < pr.total) return null;
+  if (pr.done < pr.total && !pr.paused) return null;
   for (var code in cur.res) if (cur.res[code].count) return null;
   var fixed = {}, changed = false;
   cur.p.tokens.forEach(function (t) {

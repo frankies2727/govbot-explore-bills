@@ -8,9 +8,12 @@
   var GOVBOT = "https://getgovbot.org/dashboard/";
   var C = window.GBSearchCore;
   var RECENT_KEY = "explore-recent-searches", RECENT_MAX = 5;
-  // The hero box is a quick look: it reads about 2.5 MB (compressed) of places, then offers
-  // "Search the rest" and the full results page.
+  // A search across every place from the hero box (a quick look) or on a phone reads about
+  // 2.5 MB (compressed) of places, then offers "Search the rest". Desktop pages read everything.
   var HERO_BUDGET = 10e6;
+  function phoneBudget() {
+    return window.matchMedia && matchMedia("(max-width: 760px), (pointer: coarse)").matches ? HERO_BUDGET : undefined;
+  }
 
   /* ---------- the worker (started on the first search) ---------- */
   var worker = null, seq = 0, listeners = [], meta = null, metaWaiters = [];
@@ -125,7 +128,7 @@
     var where = p.only ? p.only.map(placeName).join(", ") : "all " + p.total + " places";
     if (p.done >= p.total) return "Searched " + where;
     if (p.only) return "Searching " + where + "…";
-    return (p.paused ? "Stopped after " : "Searching… ") + p.done + " of " + p.total + " places";
+    return (p.paused ? "Searched " : "Searching… ") + p.done + " of " + p.total + " places";
   }
 
   // "/" focuses the search box, unless you're typing somewhere or a dialog is open.
@@ -261,7 +264,8 @@
   }
 
   window.GBSearch = { engine: engine, card: card, billHash: billHash, el: el, flag: flag, placeName: placeName,
-    recent: recent, remember: remember, forget: forget, progressText: progressText, slashFocus: slashFocus };
+    recent: recent, remember: remember, forget: forget, progressText: progressText, slashFocus: slashFocus,
+    phoneBudget: phoneBudget };
 
   var heroForm = document.getElementById("hs");
   if (heroForm) hero(heroForm);

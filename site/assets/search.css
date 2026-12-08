@@ -104,6 +104,7 @@ a.sr-card:hover { border-color: var(--gb-link); background: var(--gb-hover); }
 .sr-chip span[aria-hidden] { font-size: 18px; line-height: 1; }
 .sr-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; margin: 14px 0 4px; }
 .sr-count { font-weight: 700; font-size: 16px; }
+.sr-hint { flex-basis: 100%; font-size: 14px; }
 .sr-note { margin: 0 0 8px; }
 .sr-note .sr-btn { margin-left: 6px; }
 /* The jump row and the results keep their room while results stream in, so nothing below
@@ -144,4 +145,5 @@ a.sr-card:hover { border-color: var(--gb-link); background: var(--gb-hover); }
   .sr-fgroup, .sr-fgroup select { width: 100%; }
   /* Room for the status to wrap to two lines while it changes, without moving the results. */
   .sr-status { min-height: 92px; align-content: flex-start; }
+  .sr-status.has-tip { min-height: 156px; }
 }

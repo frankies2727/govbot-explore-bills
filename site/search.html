@@ -263,7 +263,9 @@
     groups = []; parsed = null; progress = null; suggestion = null;
     clearTimeout(skelTimer);
     if (!q && !places.length && !topics.length) { id = 0; S.engine.pause(); idle(); return; }
-    id = S.engine.search(q, { places, topics, auto });
+    id = S.engine.search(q, { places, topics, auto, budget: S.phoneBudget() });
+    // Room for the phone tip from the start, so it doesn't push the results down when it shows.
+    $("sr-status").classList.toggle("has-tip", !places.length && !!S.phoneBudget());
     // A skeleton only if results take a moment (never a flash on quick answers).
     skelTimer = setTimeout(() => { if (!groups.length && !results.querySelector(".sr-group")) skeleton(); }, 300);
   }
@@ -284,7 +286,7 @@
       progress = m.progress; suggestion = m.suggestion;
       if (m.group) { groups.push(m.group); if (groups.length === 1) results.textContent = ""; addGroup(m.group); }
     } else if (m.t === "progress") {
-      progress = m.progress;
+      progress = m.progress; suggestion = m.suggestion;
     } else if (m.t === "more") {
       return addMore(m);
     } else return;
@@ -385,12 +387,15 @@
 
   // Nothing found once everything was read.
   function empty() {
-    const key = [q, suggestion, places, topics].join("|"), old = results.querySelector(".sr-empty");
+    const key = [q, suggestion, places, topics, progress && progress.done].join("|"), old = results.querySelector(".sr-empty");
     if (old && old.dataset.key === key) return;
     results.textContent = "";
     const box = el("div", "sr-empty");
     box.dataset.key = key;
-    box.appendChild(el("h2", "", q ? "No bills match “" + q + "”" : "No bills match"));
+    const part = progress && progress.paused;
+    box.appendChild(el("h2", "", (q ? "No bills match “" + q + "”" : "No bills match") +
+      (part ? " in the " + progress.done + " of " + progress.total + " places searched" : "")));
+    if (part) box.appendChild(tryRow("Not done yet:", ["Search the rest"], () => S.engine.resume()));
     if (suggestion) box.appendChild(tryRow("Did you mean:", [suggestion], searchFor));
     if (places.length || topics.length) {
       box.appendChild(el("p", "", "You're searching only some places or topics."));
@@ -411,6 +416,10 @@
     if (progress) st.appendChild(el("span", "", S.progressText(progress)));
     if (progress && progress.done < progress.total) {
       st.appendChild(btn(progress.paused ? "Search the rest" : "Stop", () => progress.paused ? S.engine.resume() : S.engine.pause()));
+    }
+    // On phones the tip stays for the whole search, so it never pushes the results down.
+    if (progress && (progress.paused || (progress.total === metaPlaces.length && S.phoneBudget()))) {
+      st.appendChild(el("span", "sr-hint", "Pick a place or add a bill number (“IL HB 1234”) to search faster."));
     }
     if (progress && progress.failed && progress.failed.length) {
       st.appendChild(el("span", "", "Couldn't load " + progress.failed.map(S.placeName).join(", ") + "; try again later."));

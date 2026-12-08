@@ -48,10 +48,11 @@ function startWorker() {
       await new Promise((r) => setTimeout(r, 5));
       const res = out.find((m) => m.t === "results" && m.id === my);
       const last = out.filter((m) => m.id === my && m.progress).pop();
-      if (res && (!res.progress || (last && last.progress.done >= last.progress.total))) {
+      if (res && (!res.progress || (last && (last.progress.done >= last.progress.total || last.progress.paused)))) {
         const groups = res.groups.concat(out.filter((m) => m.t === "group" && m.id === my && m.group).map((m) => m.group));
         // (JSON round trip: the worker's arrays come from another realm)
-        return JSON.parse(JSON.stringify({ groups, scope: res.parsed.scope, suggestion: (last && last.suggestion) || res.suggestion }));
+        return JSON.parse(JSON.stringify({ groups, scope: res.parsed.scope, suggestion: (last && last.suggestion) || res.suggestion,
+          progress: last && last.progress }));
       }
     }
     throw new Error("search never finished: " + q);
@@ -100,4 +101,17 @@ test("one typo is forgiven; two get a 'did you mean'", async () => {
   r = await w.search("insrnace");
   assert.strictEqual(r.groups.length, 0);
   assert.strictEqual(r.suggestion, "insurance");
+});
+
+test("a budget (phones, the hero) pauses a search across every place, never a scoped one", async () => {
+  let w = startWorker();
+  let r = await w.search("relating", { budget: 1 });
+  assert.strictEqual(r.progress.paused, true);
+  assert.deepStrictEqual([r.progress.done, r.progress.total], [1, 2]);
+  w = startWorker();
+  r = await w.search("relating", { budget: 1, places: ["il", "tx"] });
+  assert.deepStrictEqual([r.progress.paused, r.progress.done], [false, 2]);
+  w = startWorker();
+  r = await w.search("Texas relating", { budget: 1 });
+  assert.deepStrictEqual(r.groups.map((g) => g.code), ["tx"]);
 });
