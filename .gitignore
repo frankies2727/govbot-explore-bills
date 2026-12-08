@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# Search files, built when the site publishes (scripts/build_search_files.py)
+site/search/

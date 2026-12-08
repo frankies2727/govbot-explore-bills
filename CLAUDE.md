@@ -1,7 +1,7 @@
 # Working in this repo
 
-Govbot Explore Bills: one static page (`site/index.html`) that explores the bills Govbot
-publishes, plus two stdlib-only Python builders for the plain-language summaries it alone
+Govbot Explore Bills: a static page (`site/index.html`) that explores the bills Govbot
+publishes, a search page across every place (`site/search.html`), plus two stdlib-only Python builders for the plain-language summaries it alone
 uses, run twice a day by `.github/workflows/refresh.yml`. GitHub Pages serves `site/` with no
 build step (`.github/workflows/pages.yml`, at explorebills.getgovbot.org, set as the repo's Pages custom domain; old github.io links forward there; keep
 links within the site are relative, never `/`). See README.md for the layout.
@@ -22,7 +22,8 @@ you found when you report back:
 3. **What regressions could it introduce?** Check both themes, phone + desktop, reduced
    motion, `#bill=` / `#state=` / `#q=` links, the downloads, and accessibility: keyboard
    alone, names a screen reader can read, 4.5:1 text contrast (ACCESSIBILITY.md). Prove it:
-   run the tests and click through with `python3 -m http.server -d site`.
+   run the tests (the Python ones and `node --test scripts/*.test.js`) and click through with
+   `python3 -m http.server -d site`.
 4. **Is there dead code, duplicate logic or an unused component?** Delete leftovers.
 5. **Is anything more complicated than it needs to be?**
 
@@ -37,7 +38,7 @@ you found when you report back:
   `{billKey: [summary, source URL]}`. `billKey` = `state~session~id`, each part
   `encodeURIComponent`-ed (Govbot's `GB.billKey`); the Python `bill_key` must match it.
 - **The header, drawer and footer belong to Govbot.** Don't edit them here; `scripts/sync_shell.py`
-  copies them daily (Govbot's links to this page become `./`). `govbot.css`, `govbot-shell.js`
+  copies them daily into both pages (Govbot's links to this page become `./`). `govbot.css`, `govbot-shell.js`
   and `govbot-utils.js` load from Govbot's site by full address; keep using its tokens.
 - **Builders:** Python standard library only (plus `pdftotext`). Pure `extract_*` functions are
   tested offline against real documents in `scripts/__snapshots__/`; only the default fetchers
@@ -75,7 +76,28 @@ you found when you report back:
   → a descriptive other title → the title when it reads like one → subjects). Long summaries
   scroll (`.m-plain`, `.is-scroll`).
 - **Deep links:** `#bill=<key>`, `#state=<code>` (optionally `&q=`), `#q=<id>`; a bare `#q=` with
-  no state goes to Govbot's search page, and `#download` to Govbot's Download page.
+  no state goes to `search.html?q=`, and `#download` to Govbot's Download page.
+- **Search** (Dec 2026): the hero box on `index.html` (results as you type; Enter opens
+  `search.html?q=…&in=<codes>&topic=<name>`, the results page, `noindex`). The search runs in a Web
+  Worker (`assets/search-worker.js`) over this site's own `search/<code>.json` files (~10 MB gzipped
+  for all 53 places, Dec 2026), so typing never waits on it. `scripts/build_search_files.py` builds
+  them in `pages.yml` at every publish from Govbot's full `bills/<code>.json` (Govbot's lean
+  `bills/search/` columns plus the latest action date; gitignored, fail-soft); a place whose file is
+  missing falls back to Govbot's `bills/search/<code>.json`, whose cards just show no date. Nothing loads until the box is
+  used (the hero's scripts and `assets/search.css` load on first focus). A query that names a place
+  ("IL HB 1234", "texas water") or a picked place reads only those files; otherwise files load 3 at a
+  time, biggest and smallest in turn, and each place's results show as it lands ("Searching… 12 of 53
+  places", Stop / Search the rest). A search across every place from the hero, or on a phone (≤760px
+  or a coarse pointer, `phoneBudget`), stops at ~2.5 MB a visit ("Searched 9 of 53 places · Search the
+  rest", with a tip to pick a place or add a bill number); Save-Data/2G at ~2 MB; desktop reads
+  everything; a named or picked place is never capped. Matching (`assets/search-core.js`, tested by `node --test scripts/*.test.js`): words in
+  any order, prefixes, one typo for 5+ letters, accents folded, bill numbers without spaces or leading
+  zeros (a bill-number-only query lists numbers starting with it, exact first), topic words rank below
+  the same word in a title. Places appear in arrival order (nothing moves while streaming), re-sorted
+  only when the query changes. Cards link `./#bill=<key>` (`GB.billKey`). Recent searches stay on the
+  device (`explore-recent-searches`, 5). Cards show "Latest action <date>" (`niceDate`).
+- **Theme:** both pages set `data-theme` before paint (dark unless `site-theme` = light) and load
+  `assets/site-theme.js` after `govbot-shell.js`.
 - **Downloads:** the catalog's rainbow pill (`#dl-cat`) downloads Govbot's pre-built
   `bills-<code>.csv` (fetched as a Blob so it keeps its name across sites), or builds a CSV of the
   filtered rows (`billsToCsv` / `csvCell`, BOM + CRLF, formula guard), matching Govbot's

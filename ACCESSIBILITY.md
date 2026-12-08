@@ -9,6 +9,7 @@ We aim to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Level AA. That is a tar
 ## What the site does today
 
 - **Keyboard:** the first stop is a "Skip to content" link past the header and its menus. The menus, the state catalog and each bill's card open and close with the keyboard, and Escape closes them.
+- **Search by keyboard:** "/" jumps to the search box, the arrow keys move through results, Enter opens one and Escape clears the box. The number of results is announced politely and shown in the page title.
 - **Maps have a list:** the map of the states has a "List view" with every jurisdiction as a card.
 - **No dimmed text:** body and secondary text use the full-contrast text colour in both light and dark themes, and links use a colour chosen for contrast.
 - **Motion:** the first bill you open plays a short book animation; it's skipped when your device asks for reduced motion, and so are the pulsing highlights.

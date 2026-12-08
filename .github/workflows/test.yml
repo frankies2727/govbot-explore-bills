@@ -21,5 +21,8 @@ jobs:
         run: |
           python3 scripts/test_build_il_summaries.py
           python3 scripts/test_build_bill_summaries.py
+          python3 scripts/test_build_search_files.py
+      - name: Search (matcher and worker)
+        run: node --test scripts/search-core.test.js scripts/search-worker.test.js
       - name: Data files parse
         run: python3 -c 'import json,glob; [json.load(open(f)) for f in ["site/il_summaries.json","site/assets/us-states.json",*glob.glob("site/summaries/*.json")]]'
