@@ -30,7 +30,7 @@ const FILES = {
   ] },
 };
 
-function startWorker() {
+function startWorker(config = {}) {
   const out = [];
   const ctx = { console, setTimeout, Promise, Map, Int32Array, Float32Array, Uint8Array, JSON, Math, String, Object, Array, RegExp, Error, Infinity,
     postMessage: (m) => out.push(m),
@@ -46,7 +46,7 @@ function startWorker() {
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ASSETS, "search-worker.js"), "utf8"), ctx);
   const send = (m) => ctx.onmessage({ data: m });
-  send({ t: "config", base: "https://x/" });
+  send(Object.assign({ t: "config", base: "https://x/" }, config));
   let id = 0;
   // Search and wait until every wanted place has been read; returns {groups, scope, suggestion}.
   async function search(q, opts = {}) {
@@ -112,16 +112,21 @@ test("one typo is forgiven; two get a 'did you mean'", async () => {
   assert.strictEqual(r.suggestion, "insurance");
 });
 
-test("a budget (phones, the hero) pauses a search across every place, never a scoped one", async () => {
-  let w = startWorker();
-  let r = await w.search("relating", { budget: 1 });
+test("a search reads every place by default", async () => {
+  const r = await startWorker().search("relating");
+  assert.deepStrictEqual([r.progress.paused, r.progress.done, r.progress.total], [false, 2, 2]);
+});
+
+test("a Save-Data budget pauses a search across every place, never a scoped one", async () => {
+  let w = startWorker({ budget: 1 });
+  let r = await w.search("relating");
   assert.strictEqual(r.progress.paused, true);
   assert.deepStrictEqual([r.progress.done, r.progress.total], [1, 2]);
-  w = startWorker();
-  r = await w.search("relating", { budget: 1, places: ["il", "tx"] });
+  w = startWorker({ budget: 1 });
+  r = await w.search("relating", { places: ["il", "tx"] });
   assert.deepStrictEqual([r.progress.paused, r.progress.done], [false, 2]);
-  w = startWorker();
-  r = await w.search("Texas relating", { budget: 1 });
+  w = startWorker({ budget: 1 });
+  r = await w.search("Texas relating");
   assert.deepStrictEqual(r.groups.map((g) => g.code), ["tx"]);
 });
 

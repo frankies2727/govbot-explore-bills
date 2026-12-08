@@ -87,10 +87,10 @@ you found when you report back:
   used (the hero's scripts and `assets/search.css` load on first focus). A query that names a place
   ("IL HB 1234", "texas water") or a picked place reads only those files; otherwise files load 3 at a
   time, biggest and smallest in turn, and each place's results show as it lands ("Searching… 12 of 53
-  places", Stop / Search the rest). A search across every place from the hero, or on a phone (≤760px
-  or a coarse pointer, `phoneBudget`), stops at ~2.5 MB a visit ("Searched 9 of 53 places · Search the
-  rest", with a tip to pick a place or add a bill number); Save-Data/2G at ~2 MB; desktop reads
-  everything; a named or picked place is never capped. Matching (`assets/search-core.js`, tested by `node --test scripts/*.test.js`): words in
+  places", Stop). Every search reads every place it needs, on phones too (per request, Dec 2026:
+  "Search the rest should be default"); only on Save-Data/2G does a search across every place stop at
+  ~2 MB (`SAVE_DATA_BUDGET`, sent as the worker's `config.budget`: "Search the rest", with a tip to
+  pick a place or add a bill number); a named or picked place is never capped. Matching (`assets/search-core.js`, tested by `node --test scripts/*.test.js`): words in
   any order, prefixes, one typo for 5+ letters, accents folded, bill numbers without spaces or leading
   zeros (a bill-number-only query lists numbers starting with it, exact first), topic words rank below
   the same word in a title. Places appear in arrival order (nothing moves while streaming), re-sorted
