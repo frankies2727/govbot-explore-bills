@@ -8,12 +8,9 @@
   var GOVBOT = "https://getgovbot.org/dashboard/";
   var C = window.GBSearchCore;
   var RECENT_KEY = "explore-recent-searches", RECENT_MAX = 5;
-  // A search across every place from the hero box (a quick look) or on a phone reads about
-  // 2.5 MB (compressed) of places, then offers "Search the rest". Desktop pages read everything.
-  var HERO_BUDGET = 10e6;
-  function phoneBudget() {
-    return window.matchMedia && matchMedia("(max-width: 760px), (pointer: coarse)").matches ? HERO_BUDGET : undefined;
-  }
+  // Every search reads every place it needs. Only a Save-Data or 2G connection stops a search
+  // across every place at about 2 MB (compressed) and offers "Search the rest".
+  var SAVE_DATA_BUDGET = 8e6;
 
   /* ---------- the worker (started on the first search) ---------- */
   var worker = null, seq = 0, listeners = [], meta = null, metaWaiters = [];
@@ -21,7 +18,8 @@
     if (worker) return;
     worker = new Worker("assets/search-worker.js");
     var conn = navigator.connection || {};
-    worker.postMessage({ t: "config", base: GOVBOT, saveData: !!conn.saveData || /2g/.test(conn.effectiveType || "") });
+    worker.postMessage({ t: "config", base: GOVBOT,
+      budget: conn.saveData || /2g/.test(conn.effectiveType || "") ? SAVE_DATA_BUDGET : 0 });
     worker.onmessage = function (e) {
       var m = e.data;
       if (m.t === "meta") { meta = m; metaWaiters.splice(0).forEach(function (f) { f(m); }); }
@@ -31,14 +29,13 @@
   var engine = {
     on: function (f) { listeners.push(f); },
     meta: function (f) { start(); if (meta) f(meta); else metaWaiters.push(f); },
-    // opts: {places: [codes], topics: [names], auto: false to ignore place names in the words,
-    //        budget: uncompressed bytes to download before pausing}
+    // opts: {places: [codes], topics: [names], auto: false to ignore place names in the words}
     search: function (q, opts) {
       start();
       opts = opts || {};
       seq++;
       worker.postMessage({ t: "search", id: seq, q: q, places: opts.places || [], topics: opts.topics || [],
-        auto: opts.auto !== false, budget: opts.budget });
+        auto: opts.auto !== false });
       return seq;
     },
     more: function (code, offset, limit) { if (worker) worker.postMessage({ t: "more", id: seq, code: code, offset: offset, limit: limit }); },
@@ -234,7 +231,7 @@
       var q = input.value.trim();
       groups = []; parsed = null;
       if (!q) { engine.pause(); draw(null); return; }
-      last = engine.search(q, { budget: HERO_BUDGET });
+      last = engine.search(q, {});
     }
     engine.on(function (m) {
       if (m.t === "meta" && m.error && input.value.trim()) {
@@ -271,8 +268,7 @@
   }
 
   window.GBSearch = { engine: engine, card: card, billHash: billHash, el: el, flag: flag, placeName: placeName,
-    recent: recent, remember: remember, forget: forget, progressText: progressText, slashFocus: slashFocus,
-    phoneBudget: phoneBudget };
+    recent: recent, remember: remember, forget: forget, progressText: progressText, slashFocus: slashFocus };
 
   var heroForm = document.getElementById("hs");
   if (heroForm) hero(heroForm);

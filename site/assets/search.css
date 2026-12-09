@@ -147,5 +147,4 @@ a.sr-card:hover { border-color: var(--gb-link); background: var(--gb-hover); }
   .sr-fgroup, .sr-fgroup select { width: 100%; }
   /* Room for the status to wrap to two lines while it changes, without moving the results. */
   .sr-status { min-height: 92px; align-content: flex-start; }
-  .sr-status.has-tip { min-height: 156px; }
 }

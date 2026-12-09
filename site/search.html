@@ -263,9 +263,7 @@
     groups = []; parsed = null; progress = null; suggestion = null;
     clearTimeout(skelTimer);
     if (!q && !places.length && !topics.length) { id = 0; S.engine.pause(); idle(); return; }
-    id = S.engine.search(q, { places, topics, auto, budget: S.phoneBudget() });
-    // Room for the phone tip from the start, so it doesn't push the results down when it shows.
-    $("sr-status").classList.toggle("has-tip", !places.length && !!S.phoneBudget());
+    id = S.engine.search(q, { places, topics, auto });
     // A skeleton only if results take a moment (never a flash on quick answers).
     skelTimer = setTimeout(() => { if (!groups.length && !results.querySelector(".sr-group")) skeleton(); }, 300);
   }
@@ -417,8 +415,7 @@
     if (progress && progress.done < progress.total) {
       st.appendChild(btn(progress.paused ? "Search the rest" : "Stop", () => progress.paused ? S.engine.resume() : S.engine.pause()));
     }
-    // On phones the tip stays for the whole search, so it never pushes the results down.
-    if (progress && (progress.paused || (progress.total === metaPlaces.length && S.phoneBudget()))) {
+    if (progress && progress.paused) {
       st.appendChild(el("span", "sr-hint", "Pick a place or add a bill number (“IL HB 1234”) to search faster."));
     }
     if (progress && progress.failed && progress.failed.length) {
