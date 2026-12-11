@@ -78,7 +78,7 @@ Every bill a state has, newest first, 10 at a time. Filter by topic, session, ch
 ### 📄 Understand one bill
 - 🧭 **Where it is:** a status timeline (introduced → committee → passed → governor)
 - 👥 **Who's behind it:** sponsors with party and district
-- 💬 **What it does:** a plain-language summary from the legislature itself
+- 💬 **What it does:** a short summary in everyday words, written by a free AI model from the bill's own text (always labelled), with the official wording one tap away
 - 🔗 **Share it:** every bill has its own link
 
 </td>
@@ -110,7 +110,7 @@ Every bill a state has, newest first, 10 at a time. Filter by topic, session, ch
 ## 📊 Where the data comes from
 
 > [!NOTE]
-> Nothing here is made up. Every bill, summary and link comes from an official source.
+> Nothing here is made up. Every bill and link comes from an official source. The AI summaries are labelled as AI, are written only from the bill's official words, and are thrown out if they mention a number, date or name the bill doesn't.
 
 | What | Source |
 |---|---|
@@ -118,6 +118,7 @@ Every bill a state has, newest first, 10 at a time. Filter by topic, session, ch
 | 🗂️ A bill's full record (versions, documents, actions) | Govbot's data repos on GitHub, read when you open a bill |
 | 💬 Illinois summaries | The official "Synopsis as introduced" on ilga.gov |
 | 💬 Michigan, Tennessee, Idaho, Louisiana summaries | Each legislature's own analyses, fiscal notes and digests |
+| ✦ AI summaries and topics | A free model (qwen3:8b via Ollama) on GitHub's runners, reading the official summary, abstract or bill text |
 | 📅 Upcoming hearings on a bill | [Govbot Public Hearings](https://publichearings.getgovbot.org/) |
 
 ---
@@ -133,6 +134,7 @@ Every bill a state has, newest first, 10 at a time. Filter by topic, session, ch
 - Search runs in a Web Worker (`site/assets/search-worker.js`, matching in `search-core.js`), so typing never freezes. Its per-place files load only when you search. `scripts/build_search_files.py` builds them (with each bill's latest action date) from Govbot's per-state bill files every time the site publishes.
 - GitHub Pages serves `site/` (`.github/workflows/pages.yml`, on every push and after each refresh).
 - The header, menu and footer are Govbot's, copied daily from `chihacknight/govbot` by `scripts/sync_shell.py`. Govbot's shared styles and scripts load from Govbot's site by full address.
+- `.github/workflows/ai-summaries.yml` runs twice a day on five free runners: Ollama reads each bill's official words and writes a plain-English summary and its topics into `site/ai/` (`scripts/build_ai_summaries.py`), newest bills first. No API key, no cost.
 - `.github/workflows/refresh.yml` runs twice a day, after Govbot's builds: it reads new official summaries for the five summarized states (`scripts/fetch_bills.py`, `build_il_summaries.py`, `build_bill_summaries.py`) and commits them. A summary never changes, so each run reads only new bills.
 
 </details>
@@ -147,6 +149,7 @@ python3 -m http.server -d site 8000          # then open http://localhost:8000
 python3 scripts/test_build_il_summaries.py    # offline tests
 python3 scripts/test_build_bill_summaries.py
 python3 scripts/test_build_search_files.py
+python3 scripts/test_build_ai_summaries.py
 node --test scripts/*.test.js                 # the search matcher and worker
 ```
 

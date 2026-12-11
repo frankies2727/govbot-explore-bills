@@ -485,6 +485,14 @@
   @media (max-width: 620px) { .m-plain { max-height: 200px; } }
   .m-plain.is-lines { white-space: pre-line; }   /* official summaries keep their bullet lines */
   .m-plain-src { margin-top: 8px; }
+  /* AI summary: the plain words in body size, a clear label under them, the official text folded. */
+  .m-ai { margin: 0; color: var(--text-primary); font-size: 16px; line-height: 1.55; }
+  .m-ai-note { margin: 6px 0 0; font-size: 12.5px; color: var(--text-primary); }
+  .m-ai-note::before { content: "✦ "; color: var(--series-1); }
+  .m-official { margin-top: 10px; }
+  .m-official > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gb-link, var(--series-1)); }
+  .m-official > summary:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; border-radius: 4px; }
+  .m-official[open] > summary { margin-bottom: 8px; }
   .m-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
   .m-list li { font-size: 13px; color: var(--text-secondary); }
   .m-list li b { color: var(--text-primary); font-weight: 600; }
@@ -1292,11 +1300,24 @@ const GOVBOT = "https://getgovbot.org/dashboard/";
 
   // One jurisdiction's full bill list, fetched once per visit and cached.
   const stateBills = {};
+  // A state's bills, with the topics our local AI model picked (ai/topics/<code>.json,
+  // scripts/build_ai_summaries.py) in place of Govbot's keyword tags wherever it has read
+  // the bill. Either file can fail alone: no topics file just keeps Govbot's tags.
   function loadState(code) {
     if (!stateBills[code]) {
-      stateBills[code] = fetch(GOVBOT + "bills/" + encodeURIComponent(code) + ".json")
-        .then((r) => (r.ok ? r.json() : null)).catch(() => null)
-        .then((d) => (d && d.bills) || []);
+      const getJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      stateBills[code] = Promise.all([
+        getJson(GOVBOT + "bills/" + encodeURIComponent(code) + ".json"),
+        /_aux$/.test(code) ? null : getJson("ai/topics/" + encodeURIComponent(code) + ".json"),
+      ]).then(([d, ai]) => {
+        const bills = (d && d.bills) || [];
+        const names = (ai && ai.tags) || [], picked = (ai && ai.bills) || {};
+        bills.forEach((b) => {
+          const t = picked[billKey(b)];
+          if (t) { b.tags = t.map((i) => names[i]).filter(Boolean); b.aiTopics = true; }
+        });
+        return bills;
+      });
     }
     return stateBills[code];
   }
@@ -1986,6 +2007,25 @@ const GOVBOT = "https://getgovbot.org/dashboard/";
     }
     return stateSummaries[st].p;
   }
+  // Plain-language AI summaries from a free local model (scripts/build_ai_summaries.py):
+  // ai/<state>.json = {bills: {billKey: [summary, based_on, date]}}; loaded per state on the
+  // first bill card opened there, fail-soft.
+  const aiSummaries = {};
+  const AI_BASED_ON = { synopsis: "the official synopsis", summary: "the official summary",
+    abstract: "the official abstract", text: "the bill’s own text", title: "the bill’s title" };
+  function loadAiSummaries(st) {
+    if (!aiSummaries[st]) {
+      aiSummaries[st] = { data: null };
+      aiSummaries[st].p = fetch("ai/" + encodeURIComponent(st) + ".json")
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        .then((d) => { aiSummaries[st].data = (d && d.bills) || {}; });
+    }
+    return aiSummaries[st].p;
+  }
+  function aiSummaryFor(b) {
+    const e = aiSummaries[b.state], v = e && e.data && e.data[billKey(b)];
+    return v && v[0] ? v : null;
+  }
   function stateSummaryFor(b) {
     const e = stateSummaries[b.state], v = e && e.data && e.data[billKey(b)];
     return v && v[0] ? v : null;
@@ -2638,6 +2678,7 @@ const GOVBOT = "https://getgovbot.org/dashboard/";
       b.state === "chi" ? null   // a city matter has no govbot-data metadata file
         : fetch(govbotMetaUrl(b)).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       loadStateSummaries(b.state),
+      loadAiSummaries(b.state),
     ]).then(([meta]) => { if (myKey === modalKey) renderDetailsBody(body, b, meta); });
   }
 
@@ -2679,13 +2720,27 @@ const GOVBOT = "https://getgovbot.org/dashboard/";
       const restates = !!meta && (norm(sum) === norm(b.title) || norm(sum) === norm(prettyTitle(b.title || "")));
       const ss = stateSummaryFor(b);
       const docUrl = (ss && ss[1]) || summaryDocUrl(meta);
-      if (restates) {
+      const ai = aiSummaryFor(b);
+      const official = () => {
+        const plain = mkel("p", "m-plain" + (ss && sum === ss[0] ? " is-lines" : ""), sum);
+        requestAnimationFrame(() => plain.classList.toggle("is-scroll", plain.scrollHeight > plain.clientHeight + 4));
+        return plain;
+      };
+      if (ai) {
+        // The AI's plain words first, always labelled, with the official wording one tap away.
+        wrap.append(mkel("p", "m-ai", ai[0]),
+          mkel("p", "m-ai-note", "AI summary, written by a computer from " + (AI_BASED_ON[ai[1]] || "the bill’s record") +
+            ". It can miss details: check the official text before relying on it."));
+        if (!restates && !/^No plain-language summary/.test(sum)) {
+          const det = mkel("details", "m-official");
+          det.append(mkel("summary", null, "Official wording"), official());
+          wrap.append(det);
+        }
+      } else if (restates) {
         wrap.append(mkel("p", "m-plain m-muted",
           "The legislature hasn’t published a plain-language summary for this bill yet. Its title above is the official description."));
       } else {
-        const plain = mkel("p", "m-plain" + (ss && sum === ss[0] ? " is-lines" : ""), sum);
-        wrap.append(plain);
-        requestAnimationFrame(() => plain.classList.toggle("is-scroll", plain.scrollHeight > plain.clientHeight + 4));
+        wrap.append(official());
       }
       const link = docUrl ? ["Read the official summary ↗", docUrl]
                  : (restates && fullTextUrl(meta)) ? ["Read the full bill text ↗", fullTextUrl(meta)] : null;
@@ -2719,6 +2774,7 @@ const GOVBOT = "https://getgovbot.org/dashboard/";
         t.append(chip);
       });
       addSection(body, "TOPIC(S)", t);
+      if (b.aiTopics) t.parentNode.append(mkel("p", "m-ai-note", "Topics picked by AI from the bill’s words."));
     }
 
     { const wrap = mkel("div", "m-stage");

@@ -49,7 +49,22 @@ you found when you report back:
   way a browser does (ilga.gov, Michigan's sites). Send the User-Agent `chihacknight-civic-data/1.0`:
   ilga.gov and Michigan answer 403 to one containing "bot" or a URL. Never get around a real
   block (logins, CAPTCHAs, bot walls).
-- **Never invent data.** A summary or link comes from its official source.
+- **Never invent data.** A summary or link comes from its official source. The one exception
+  is the AI summaries below, which are always labelled as AI and written only from official words.
+- **AI summaries and topics (Dec 2026, per request: free, local model).**
+  `scripts/build_ai_summaries.py`, run by `.github/workflows/ai-summaries.yml` twice a day on five
+  free runners (about 5 hours each, newest bills first; a read bill is redone only after a newer
+  action, or when `PROMPT_VERSION` / the model changes). Ollama runs `qwen3:8b` (`LLM_MODEL`) on
+  the runner: no API key, no cost. It reads the best official words (`source_for`: IL synopsis /
+  official summary → the record's abstract → the first 4,000 characters of the bill's own text,
+  Govbot's `files/*_extracted.txt`, found through a tree-only clone of the data repo → the title)
+  and returns a 1–2 sentence plain-English summary plus 0–3 of Govbot's topics (an enum, so a
+  topic can't be made up). `check_summary` drops a summary with a number, month or name not in
+  what the model read (one retry, then `""`; topics kept). Files: `site/ai/<state>.json`
+  `{model, prompt, bills: {billKey: [summary, based_on, date]}}` and `site/ai/topics/<state>.json`
+  `{tags, bills: {billKey: [tag indexes]}}`. On ~24 s a bill (4 CPUs), five runners read about
+  8,000 bills a day. Bump `PROMPT_VERSION` after changing the prompt: every bill is redone. Test:
+  `python3 scripts/test_build_ai_summaries.py`.
 
 ## Page notes (carried over from Govbot's CLAUDE.md, Dec 2026)
 
@@ -60,7 +75,9 @@ you found when you report back:
   shows its detail card; "Open all N bills" opens its catalog. The list view is a grid of flag
   cards with a Sort menu (`eeSort`).
 - **The catalog** is a popup (`#results-overlay`, solid dim, no `backdrop-filter`) that loads the
-  state's file (`loadState`, cached), shows 10 bills at a time ("Show 10 more", `appendRows`),
+  state's file (`loadState`, cached; it also reads `ai/topics/<code>.json` and uses the AI's
+  topics in place of Govbot's keyword tags for every bill the model has read, `b.aiTopics`; the
+  card then says "Topics picked by AI"; the search files get the same topics in `build_search_files.py`), shows 10 bills at a time ("Show 10 more", `appendRows`),
   and has its own search (`#results-search`) and filters (`#filters`: topic, session, chamber,
   date). Clear keeps the open state (`clearBillFilters(keepState)`). Search text is built once
   per bill and includes each sponsor's roster full name (`rosterSearchName`, `flipName`).
@@ -71,7 +88,9 @@ you found when you report back:
   `#bill=<billKey>` (Back closes it), plays a CSS book animation on the first bill of a visit
   (skipped under reduced motion), and shows topics, a status timeline (`billStageIndex`), "Share
   this bill", sponsors with party and seat (`matchLegislator` against Govbot's `people.json`), and
-  "What is this bill about" (`plainSummary`: Illinois synopsis → official summary for
+  "What is this bill about": the AI summary when there is one (`aiSummaryFor`, `.m-ai`), always
+  with its label (`.m-ai-note`, what it was written from) and the official wording folded under
+  "Official wording"; otherwise `plainSummary` (Illinois synopsis → official summary for
   `SUMMARY_STATES` (keep in sync with `build_bill_summaries.py`'s `STATES`) → the record's abstract
   → a descriptive other title → the title when it reads like one → subjects). Long summaries
   scroll (`.m-plain`, `.is-scroll`).

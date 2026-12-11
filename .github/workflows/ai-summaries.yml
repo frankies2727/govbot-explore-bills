@@ -1,0 +1,93 @@
+name: AI summaries and topics
+
+# A free local model (Ollama, qwen3:8b, on GitHub's free runners; no API key, no cost) reads
+# each bill's official words and writes a plain-English summary and its topics
+# (scripts/build_ai_summaries.py). Five runners share the bills, newest first, for about five
+# hours each; a bill already read is skipped unless it has a newer action. The merge job folds
+# their results into site/ai/ and commits; pages.yml then republishes. Fail-soft: a bill whose
+# text or model call fails is tried again next run, and a runner that dies loses only its part.
+on:
+  schedule:
+    # Twice a day, after the summary refresh (09:23 and 21:23 UTC).
+    - cron: "41 9,21 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Minutes each runner reads bills (max 310)"
+        default: "300"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-summaries
+  cancel-in-progress: false
+
+env:
+  LLM_MODEL: "qwen3:8b"
+
+jobs:
+  read:
+    name: read ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Cache the model
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-models-${{ env.LLM_MODEL }}-v1
+      - name: Install Ollama and the model
+        run: |
+          sudo apt-get install -y --no-install-recommends zstd >/dev/null
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama 2>/dev/null || true
+          nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:11434/api/version >/dev/null && break; sleep 1; done
+          ollama list | awk 'NR>1 {print $1}' | grep -qx "$LLM_MODEL" || ollama pull "$LLM_MODEL"
+      - name: Read bills
+        run: |
+          python3 scripts/build_ai_summaries.py work --shard ${{ matrix.shard }} --shards 5 \
+            --minutes "${{ inputs.minutes || '300' }}" --out "$RUNNER_TEMP/part-${{ matrix.shard }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-${{ matrix.shard }}
+          path: ${{ runner.temp }}/part-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 3
+
+  merge:
+    needs: read
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/parts
+          merge-multiple: true
+      - name: Merge into site/ai
+        run: |
+          shopt -s nullglob
+          parts=("$RUNNER_TEMP"/parts/part-*.json)
+          if [ ${#parts[@]} -eq 0 ]; then echo "no parts"; exit 0; fi
+          python3 scripts/build_ai_summaries.py merge "${parts[@]}"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/ai
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -q -m "Refresh AI summaries and topics"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q && exit 0; sleep 5; done
+          exit 1

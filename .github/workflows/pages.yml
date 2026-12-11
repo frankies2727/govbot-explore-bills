@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["Refresh bill summaries", "Sync Govbot header and footer"]
+    workflows: ["Refresh bill summaries", "AI summaries and topics", "Sync Govbot header and footer"]
     types: [completed]
   workflow_dispatch:
 
