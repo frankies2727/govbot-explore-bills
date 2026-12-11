@@ -64,8 +64,8 @@ you found when you report back:
   `pubinfo_daily_<Day>.zip`, `BILL_VERSION_TBL.dat` → the latest version's `.lob` XML; zips over
   500 MB, i.e. old sessions, are skipped); and **Chicago**, which has no data repo, from the
   legislation PDF the City Clerk's public API lists with each matter (`chi_text`, pdftotext).
-  `clean_text` drops the leginfo menus from California's saved pages (text starts at "Bill Start")
-  and returns a 1–2 sentence plain-English summary plus 0–3 of Govbot's topics (an enum, so a
+  `clean_text` drops the leginfo menus from California's saved pages (text starts at "Bill Start").
+  The model returns a 1–2 sentence plain-English summary plus 0–3 of Govbot's topics (an enum, so a
   topic can't be made up). `check_summary` drops a summary with a number, month or name not in
   what the model read (one retry, then `""`; topics kept). Files: `site/ai/<state>.json`
   `{model, prompt, bills: {billKey: [summary, based_on, date]}}` and `site/ai/topics/<state>.json`
