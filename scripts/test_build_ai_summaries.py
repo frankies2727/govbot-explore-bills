@@ -74,6 +74,41 @@ def test_merge_writes_summaries_and_topics():
         assert top == {"tags": ["housing", "education"], "bills": {m.bill_key(B): [1]}}
 
 
+SNAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "__snapshots__", "ai")
+
+
+def snap(name):
+    return open(os.path.join(SNAP, name), encoding="utf-8").read()
+
+
+def test_california_saved_page_starts_at_the_bill_not_the_menus():
+    t = m.clean_text(snap("ca_AB10_billnav_extracted.txt"))
+    assert t.startswith("CALIFORNIA LEGISLATURE"), t[:80]
+    assert "skip to content" not in t
+
+
+def test_california_bulk_download_text():
+    v = m.parse_ca_versions(snap("ca_bill_version_tbl.dat"))
+    assert v["202720280AB43"][2] == "BILL_VERSION_TBL_37.lob", v
+    assert m.ca_bill_id({"session": "20272028", "id": "AB43"}) == "202720280AB43"
+    t = m.ca_xml_text(snap("ca_AB43_version.xml"))
+    assert t.startswith("Introduced by Assembly Member Calderon"), t[:80]
+    assert "data centers" in t and "<" not in t
+    kind, src = m.source_for({"state": "ca", "id": "AB43", "title": "Data centers."}, {}, t, None)
+    assert kind == "text" and "tax incentives" in src
+
+
+def test_chicago_legislation_pdf_is_picked():
+    matter = json.loads(snap("chi_matter.json"))
+    assert m.chi_matter_id("https://chicityclerkelms.chicago.gov/Matter/?matterId=" + matter["matterId"]) == matter["matterId"]
+    assert m.chi_pick_attachment(matter).endswith(".pdf")
+    two = {"attachments": [{"path": "https://x/a.pdf", "attachmentType": "Committee Letter"},
+                           {"path": "https://x/b.pdf", "attachmentType": "Legislation"}]}
+    assert m.chi_pick_attachment(two) == "https://x/b.pdf"
+    assert m.chi_pick_attachment({"attachments": None}) is None
+    assert m.chi_matter_id("https://example.com/") is None
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

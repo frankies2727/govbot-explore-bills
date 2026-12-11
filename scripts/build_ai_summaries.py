@@ -123,9 +123,12 @@ def user_prompt(b, kind, text):
 
 # --------------------------------------------------------------------------- source text
 def clean_text(raw):
-    """Govbot's extracted text, minus its header block, with whitespace collapsed."""
+    """Govbot's extracted text, minus its header block and any saved site menus."""
     if "=" * 20 in raw:
         raw = raw.split("=" * 20, 1)[1].lstrip("=")
+    # California's saved web pages begin with leginfo's menus; the bill starts at this marker.
+    if "#DOCUMENTBill Start" in raw:
+        raw = raw.split("#DOCUMENTBill Start", 1)[1]
     raw = raw.replace("﻿", "").replace("ï»¿", "")
     return re.sub(r"\s+", " ", raw).strip()
 
@@ -285,17 +288,150 @@ class RepoFiles:
         return self.trees[repo]
 
 
-def read_bill(b, repos, repo_files):
+def read_bill(b, repos, repo_files, ca_texts=None):
     """(metadata or None, text or None) for one bill; None parts are fetch failures."""
     if b["state"] == "chi":
-        return None, None
+        return None, chi_text(b)
     repo = repo_for(b["state"], b["session"], repos) or f"govbot-data/{b['state']}-legislation"
     d = bill_dir(b)
     meta = get_json(raw_url(repo, d + "/metadata.json"), timeout=30)
     listing = repo_files.files(repo)
     name = pick_text_file((listing or {}).get(d, []), meta.get("versions"))
     text = get_text(raw_url(repo, f"{d}/files/{name}"), timeout=30) if name else None
+    if not text and b["state"] == "ca" and ca_texts is not None:
+        text = ca_texts.get(b)
     return meta, text
+
+
+# --------------------------------------------------------------------------- Chicago
+CHI_API = "https://api.chicityclerkelms.chicago.gov/matter/"
+
+
+def chi_matter_id(url):
+    m = re.search(r"matterId=([0-9A-Fa-f-]{36})", url or "")
+    return m.group(1) if m else None
+
+
+def chi_pick_attachment(matter):
+    """The matter's own legislation PDF from the City Clerk's record, else its first PDF."""
+    pdfs = [a for a in (matter or {}).get("attachments") or []
+            if str(a.get("path") or "").lower().endswith(".pdf")]
+    for a in pdfs:
+        if (a.get("attachmentType") or "").lower() == "legislation":
+            return a["path"]
+    return pdfs[0]["path"] if pdfs else None
+
+
+def pdf_to_text(data):
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+        f.write(data)
+        f.flush()
+        return subprocess.run(["pdftotext", "-layout", f.name, "-"], check=True,
+                              capture_output=True, timeout=120).stdout.decode("utf-8", "replace")
+
+
+def chi_text(b):
+    """A Chicago matter's text, from the legislation PDF the City Clerk publishes with it."""
+    mid = chi_matter_id(b.get("url"))
+    if not mid:
+        return None
+    path = chi_pick_attachment(get_json(CHI_API + mid, timeout=30))
+    if not path:
+        return None
+    req = urllib.request.Request(path, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return pdf_to_text(r.read())
+
+
+# --------------------------------------------------------------------------- California
+# leginfo.legislature.ca.gov answers automated requests with a Cloudflare check, so new bills'
+# text can't be saved from it. The Legislature publishes the same text as open bulk downloads
+# (downloads.leginfo.legislature.ca.gov): pubinfo_<year>.zip for the session (rebuilt weekly)
+# and pubinfo_daily_<Day>.zip for each of the last seven days. BILL_VERSION_TBL.dat lists each
+# version; its text is the BILL_VERSION_TBL_<n>.lob file it names.
+CA_DOWNLOADS = "https://downloads.leginfo.legislature.ca.gov/"
+CA_MAX_ZIP = 500 * 1024 * 1024   # an old session's zip is 1.2 GB; only read the current ones
+
+
+def parse_ca_versions(dat):
+    """{bill_id: (date, -version_num, lob file)} from BILL_VERSION_TBL.dat, latest version kept."""
+    out = {}
+    for line in dat.splitlines():
+        f = [x.strip("`") for x in line.split("\t")]
+        if len(f) < 15 or not f[14].endswith(".lob"):
+            continue
+        try:
+            rank = (f[3], -int(f[2]))
+        except ValueError:
+            continue
+        if f[1] not in out or rank > out[f[1]][:2]:
+            out[f[1]] = (rank[0], rank[1], f[14])
+    return out
+
+
+def ca_xml_text(xml):
+    """Plain text of a bill version's XML, starting at "Introduced by" when it can."""
+    import html
+    t = html.unescape(re.sub(r"<[^>]+>", " ", xml))
+    t = re.sub(r"\s+", " ", t).strip()
+    i = t.find("Introduced by")
+    return t[i:] if i > 0 else t
+
+
+def ca_bill_id(b):
+    """leginfo's bill id: session, "0", then the number without spaces (202720280AB10)."""
+    return str(b["session"]) + "0" + re.sub(r"\s+", "", b["id"])
+
+
+class CaTexts:
+    """California bill text from the Legislature's bulk downloads, loaded once per session."""
+
+    def __init__(self, workdir):
+        self.workdir, self.lock, self.loaded = workdir, threading.Lock(), {}
+
+    def _zip(self, name):
+        import zipfile
+        url = CA_DOWNLOADS + name
+        try:
+            head = urllib.request.urlopen(urllib.request.Request(url, method="HEAD",
+                                          headers={"User-Agent": UA}), timeout=60)
+            if int(head.headers.get("Content-Length") or 0) > CA_MAX_ZIP:
+                return None
+            path = os.path.join(self.workdir, name)
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=900) as r, open(path, "wb") as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+            return zipfile.ZipFile(path)
+        except (OSError, ValueError) as e:
+            print(f"  California download {name} failed ({e})")
+            return None
+
+    def _load(self, year):
+        # Session zip first, then the daily ones, so a newer version wins.
+        best = {}
+        names = [f"pubinfo_{year}.zip"] + [f"pubinfo_daily_{d}.zip" for d in
+                                           ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")]
+        for name in names:
+            z = self._zip(name)
+            if not z or "BILL_VERSION_TBL.dat" not in z.namelist():
+                continue
+            for bid, (date, rank, lob) in parse_ca_versions(
+                    z.read("BILL_VERSION_TBL.dat").decode("utf-8", "replace")).items():
+                if bid not in best or (date, rank) >= best[bid][:2]:
+                    best[bid] = (date, rank, z, lob)
+        print(f"  California {year}: text for {len(best)} bills from the bulk downloads")
+        return best
+
+    def get(self, b):
+        year = str(b["session"])[:4]
+        with self.lock:
+            if year not in self.loaded:
+                self.loaded[year] = self._load(year)
+            e = self.loaded[year].get(ca_bill_id(b))
+            if not e or e[3] not in e[2].namelist():
+                return None
+            return ca_xml_text(e[2].read(e[3]).decode("utf-8", "replace"))
 
 
 def load_official():
@@ -366,7 +502,7 @@ def cmd_work(args):
     print(f"shard {args.shard}/{args.shards}: {len(work)} bills to read")
     results, n_ok, n_fail = {}, 0, 0
     with tempfile.TemporaryDirectory() as tmp, cf.ThreadPoolExecutor(6) as pool:
-        repo_files = RepoFiles(tmp)
+        repo_files, ca_texts = RepoFiles(tmp), CaTexts(tmp)
         # Fetch a few bills ahead of the model so it never waits on the network.
         queue, window = iter(work), collections.deque()
 
@@ -375,7 +511,7 @@ def cmd_work(args):
                 b = next(queue, None)
                 if b is None:
                     return
-                window.append((b, pool.submit(read_bill, b, repos, repo_files)))
+                window.append((b, pool.submit(read_bill, b, repos, repo_files, ca_texts)))
 
         fill()
         while window:

@@ -57,7 +57,14 @@ you found when you report back:
   action, or when `PROMPT_VERSION` / the model changes). Ollama runs `qwen3:8b` (`LLM_MODEL`) on
   the runner: no API key, no cost. It reads the best official words (`source_for`: IL synopsis /
   official summary → the record's abstract → the first 4,000 characters of the bill's own text,
-  Govbot's `files/*_extracted.txt`, found through a tree-only clone of the data repo → the title)
+  Govbot's `files/*_extracted.txt`, found through a tree-only clone of the data repo → the title).
+  Two places get their text elsewhere: **California**, whose leginfo site now shows automated
+  requests a Cloudflare check (so Govbot's text saver fails for the 2027–28 session), from the
+  Legislature's own open bulk downloads (`CaTexts`: `pubinfo_<year>.zip` + the seven
+  `pubinfo_daily_<Day>.zip`, `BILL_VERSION_TBL.dat` → the latest version's `.lob` XML; zips over
+  500 MB, i.e. old sessions, are skipped); and **Chicago**, which has no data repo, from the
+  legislation PDF the City Clerk's public API lists with each matter (`chi_text`, pdftotext).
+  `clean_text` drops the leginfo menus from California's saved pages (text starts at "Bill Start")
   and returns a 1–2 sentence plain-English summary plus 0–3 of Govbot's topics (an enum, so a
   topic can't be made up). `check_summary` drops a summary with a number, month or name not in
   what the model read (one retry, then `""`; topics kept). Files: `site/ai/<state>.json`
