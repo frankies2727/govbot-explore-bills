@@ -23,6 +23,9 @@ import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_ai_summaries import bill_key  # noqa: E402
+
 GOVBOT = "https://getgovbot.org/dashboard/bills/"
 UA = "govbot-explore-bills/1.0 (+https://github.com/frankies2727/govbot-explore-bills)"
 
@@ -43,16 +46,30 @@ def tag_names(index):
     return out
 
 
-def search_file(full, names):
-    """One place's search file from its full bill file."""
+def ai_topics(path, names):
+    """{billKey: [tag ids]} from this repo's AI topics file (site/ai/topics/<code>.json), or {}."""
+    try:
+        doc = json.load(open(path))
+    except (OSError, ValueError):
+        return {}
     ids = {n: i for i, n in enumerate(names)}
+    own = doc.get("tags") or []
+    return {k: [ids[own[i]] for i in v if i < len(own) and own[i] in ids]
+            for k, v in (doc.get("bills") or {}).items()}
+
+
+def search_file(full, names, ai=None):
+    """One place's search file from its full bill file; `ai` topics replace Govbot's tags."""
+    ids = {n: i for i, n in enumerate(names)}
+    ai = ai or {}
     rows = []
     for b in full.get("bills") or []:
+        picked = ai.get(bill_key(b)) if b.get("state") else None
         sponsors = b.get("sponsors") or []
         rows.append([
             b.get("state") or "", b.get("session") or "", b.get("id") or "", b.get("title") or "",
             ", ".join(sponsors) if isinstance(sponsors, list) else str(sponsors),
-            [ids[t] for t in (b.get("tags") or []) if t in ids],
+            picked if picked is not None else [ids[t] for t in (b.get("tags") or []) if t in ids],
             str(b.get("latest_action") or "")[:10],
         ])
     return {"generated_at": full.get("generated_at"), "tags": names, "bills": rows}
@@ -62,6 +79,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", required=True)
     ap.add_argument("--base", default=GOVBOT)
+    ap.add_argument("--ai", default=os.path.join(os.path.dirname(__file__), "..", "site", "ai", "topics"),
+                    help="folder of AI topic files (scripts/build_ai_summaries.py)")
     args = ap.parse_args(argv)
     try:
         index = fetch_json(args.base + "index.json")
@@ -74,7 +93,8 @@ def main(argv=None):
 
     def one(code):
         try:
-            data = search_file(fetch_json(f"{args.base}{code}.json"), names)
+            data = search_file(fetch_json(f"{args.base}{code}.json"), names,
+                               ai_topics(os.path.join(args.ai, f"{code}.json"), names))
         except (OSError, ValueError) as e:
             return code, f"skipped ({e})"
         with open(os.path.join(args.out, f"{code}.json"), "w") as f:
