@@ -55,7 +55,9 @@ you found when you report back:
   `scripts/build_ai_summaries.py`, run by `.github/workflows/ai-summaries.yml` twice a day on five
   free runners (about 5 hours each, newest bills first; a read bill is redone only after a newer
   action, or when `PROMPT_VERSION` / the model changes). Ollama runs `qwen3:8b` (`LLM_MODEL`) on
-  the runner: no API key, no cost. It reads the best official words (`source_for`: IL synopsis /
+  the runner: no API key, no cost. The model (5.2 GB) and Ollama, pinned by `OLLAMA_VERSION` and
+  cached without its unused NVIDIA libraries (~85 MB instead of 2.5 GB), come from GitHub's cache
+  after the first run; change `OLLAMA_VERSION` to upgrade. It reads the best official words (`source_for`: IL synopsis /
   official summary → the record's abstract → the first 4,000 characters of the bill's own text,
   Govbot's `files/*_extracted.txt`, found through a tree-only clone of the data repo → the title).
   Two places get their text elsewhere: **California**, whose leginfo site now shows automated
